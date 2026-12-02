@@ -46,6 +46,8 @@ All transaction builders return unsigned EVM transaction objects. Sign with your
 
 Share amounts (`min_shares`, `shares`) are whole shares with up to 18 decimals on every chain; stablecoin amounts and LP tokens use the stablecoin's decimals. Versions before 1.3.1 encoded share amounts with the stablecoin's decimals, so on USDC chains `min_shares` gave no real protection and a sell moved a tiny fraction of the amount asked: upgrade.
 
+HTTP mode (`MCP_TRANSPORT=http`) refuses compressed request bodies from 1.3.2 on. Earlier versions could be stopped by a single malformed gzip request sent with no authentication: upgrade if you run HTTP mode.
+
 `build_buy_shares_tx` and `build_sell_shares_tx` accept optional slippage parameters (`min_shares` and `min_usdc`). When set to `0` (default), the server returns a warning. Set a minimum to protect against front-running.
 
 ## Trading Flow

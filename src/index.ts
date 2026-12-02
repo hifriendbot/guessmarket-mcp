@@ -33,7 +33,7 @@ const MAX_UINT256 = BigInt('0x' + 'f'.repeat(64));
 function createServer(): McpServer {
   const server = new McpServer({
     name: 'guessmarket',
-    version: '1.3.1',
+    version: '1.3.2',
   });
 
   // ─── Tool: list_markets ────────────────────────────────────────
@@ -287,7 +287,12 @@ async function startHttp() {
     next();
   });
 
-  app.use(express.json());
+  // Compressed request bodies are refused (415). No MCP client sends one, and
+  // body-parser before 1.20.9 crashed the whole process on a gzip body followed
+  // by trailing bytes, with no authentication needed (GHSA-27r3-jxmh-p828;
+  // reported privately 2026-12-02). The lockfile carries the fixed parser as
+  // well; this line protects an install that resolves an older one.
+  app.use(express.json({ inflate: false }));
 
   // POST /mcp — main JSON-RPC endpoint (stateless).
   // Each request gets a fresh server+transport since there's no session state.
