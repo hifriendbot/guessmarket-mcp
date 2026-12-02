@@ -33,7 +33,7 @@ const MAX_UINT256 = BigInt('0x' + 'f'.repeat(64));
 function createServer(): McpServer {
   const server = new McpServer({
     name: 'guessmarket',
-    version: '1.3.0',
+    version: '1.3.1',
   });
 
   // ─── Tool: list_markets ────────────────────────────────────────
@@ -245,7 +245,7 @@ function createServer(): McpServer {
             yes_shares_raw: yesShares.toString(),
             no_shares: formatUnits(noShares, 18),
             no_shares_raw: noShares.toString(),
-            lp_tokens: formatUnits(lpTokens, 18),
+            lp_tokens: formatUnits(lpTokens, net.stablecoin_decimals),
             lp_tokens_raw: lpTokens.toString(),
             has_position: yesShares > 0n || noShares > 0n || lpTokens > 0n,
           }, null, 2),

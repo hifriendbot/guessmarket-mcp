@@ -6,6 +6,15 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { Interface, parseUnits } from 'ethers';
+
+/**
+ * YES and NO shares are 18-decimal units on every chain (PRECISION = 1e18 in
+ * PredictionMarket.sol), whatever the stablecoin's decimals are. LP tokens are
+ * different: they are minted in the stablecoin's own units. Until 1.3.1 share
+ * amounts were encoded with the stablecoin's decimals, so on a 6-decimal chain
+ * min_shares was 10^12 times too small and a sell moved dust.
+ */
+const SHARE_DECIMALS = 18;
 import { getNetwork } from './networks.js';
 import { PREDICTION_MARKET_ABI, MARKET_FACTORY_ABI, ERC20_ABI } from './abi-fragments.js';
 
@@ -79,6 +88,9 @@ export function registerTxTools(server: McpServer): void {
           spender: market_address.toLowerCase(),
           function: 'approve(address,uint256)',
         },
+        amount.toLowerCase() === 'max'
+          ? ['Unlimited approval: the spender can take the whole stablecoin balance at any time. This tool does not check that the spender is a GuessMarket market; confirm the address with get_market first, or approve only the amount you are about to spend.']
+          : [],
       );
     },
   );
@@ -98,7 +110,7 @@ export function registerTxTools(server: McpServer): void {
     async ({ market_address, outcome, amount, min_shares, chain_id }) => {
       const net = await getNetwork(chain_id);
       const rawAmount = parseUnits(amount, net.stablecoin_decimals);
-      const rawMinShares = min_shares === '0' ? 0n : parseUnits(min_shares, net.stablecoin_decimals);
+      const rawMinShares = min_shares === '0' ? 0n : parseUnits(min_shares, SHARE_DECIMALS);
 
       const data = marketIface.encodeFunctionData('buyShares', [
         outcomeToUint8(outcome),
@@ -140,7 +152,7 @@ export function registerTxTools(server: McpServer): void {
     },
     async ({ market_address, outcome, shares, min_usdc, chain_id }) => {
       const net = await getNetwork(chain_id);
-      const rawShares = parseUnits(shares, net.stablecoin_decimals);
+      const rawShares = parseUnits(shares, SHARE_DECIMALS);
       const rawMinUsdc = min_usdc === '0' ? 0n : parseUnits(min_usdc, net.stablecoin_decimals);
 
       const data = marketIface.encodeFunctionData('sellShares', [
@@ -303,7 +315,7 @@ export function registerTxTools(server: McpServer): void {
     async ({ market_address, outcome, amount, min_shares, chain_id }) => {
       const net = await getNetwork(chain_id);
       const rawAmount = parseUnits(amount, net.stablecoin_decimals);
-      const rawMinShares = min_shares === '0' ? 0n : parseUnits(min_shares, net.stablecoin_decimals);
+      const rawMinShares = min_shares === '0' ? 0n : parseUnits(min_shares, SHARE_DECIMALS);
 
       const approveData = erc20Iface.encodeFunctionData('approve', [
         market_address.toLowerCase(),
